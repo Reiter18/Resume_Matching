@@ -10,6 +10,9 @@ export default function Notifications() {
   useEvents(
     useCallback(
       (event) => {
+        if (event.type === 'new_matches' || event.type === 'notifications_updated') {
+          queryClient.invalidateQueries({ queryKey: ['notification-inbox'] })
+        }
         if (event.type !== 'new_matches' && event.type !== 'matches_refreshed') return
         queryClient.invalidateQueries({ queryKey: ['/matches'] }) 
         queryClient.invalidateQueries({ queryKey: ['match'] }) 

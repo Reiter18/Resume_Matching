@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import ShareDialog from '../components/ShareDialog.jsx'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
 import FeedList from './feed/FeedList.jsx'
 import Filters, { EMPTY } from './feed/Filters.jsx'
@@ -39,11 +40,16 @@ function BestMatches() {
 
 export default function FeedPage() {
   const [params, setParams] = useSearchParams()
+  const [sharing, setSharing] = useState(false)
   const all = params.get('show') === 'all'
   const tab = (active) => `rounded-md px-3 py-1.5 text-sm ${active ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700'}`
   return (
     <div>
-      <h1 className="mb-4 text-xl font-semibold">Лента вакансий</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">Лента вакансий</h1>
+        {!all && <button type="button" className="text-sm text-blue-700 underline" onClick={() => setSharing(true)}>Поделиться</button>}
+      </div>
+      {sharing && <ShareDialog onClose={() => setSharing(false)} />}
       <div role="tablist" className="mb-4 flex gap-2">
         <button role="tab" aria-selected={!all} onClick={() => setParams({})} className={tab(!all)}>
           Подходящие мне
