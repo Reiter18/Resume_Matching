@@ -236,3 +236,15 @@ class ShareOut(BaseModel):
 
 class ShareCreated(ShareOut):
     token: str
+
+
+class NotificationPrefs(BaseModel):
+    min_score: int = Field(70, ge=0, le=100)
+    digest: Literal["off", "daily", "weekly"] = "off"
+    in_app_enabled: bool = True
+
+    @classmethod
+    def from_row(cls, row):
+        if row is None:
+            return cls()
+        return cls(min_score=round(row.min_score * 100), digest=row.digest, in_app_enabled=row.in_app_enabled)

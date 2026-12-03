@@ -10,9 +10,32 @@ from sqlalchemy import func, select, text
 from app.config import settings
 from app.db import SessionLocal
 from app.models import Source, User, Vacancy
-from app.routers import account, auth, events, matches, preferences, resumes, shares, skills, vacancies
+from app.routers import (
+    account,
+    auth,
+    events,
+    matches,
+    notifications,
+    preferences,
+    public_shares,
+    resumes,
+    shares,
+    skills,
+    vacancies,
+)
 
 logging.basicConfig(level=settings.log_level.upper(), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+class RedactShareToken(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5 and str(args[2]).startswith("/public/shares/"):
+            record.args = (*args[:2], "/public/shares/[token]", *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(RedactShareToken())
 
 app = FastAPI(title="JobMatch API")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
@@ -22,6 +45,8 @@ app.include_router(preferences.router)
 app.include_router(matches.router)
 app.include_router(events.router)
 app.include_router(shares.router)
+app.include_router(public_shares.router)
+app.include_router(notifications.router)
 app.include_router(vacancies.router)
 app.include_router(resumes.router)
 app.include_router(skills.router)

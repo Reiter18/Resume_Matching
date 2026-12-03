@@ -23,6 +23,7 @@ celery_app.conf.update(
             }
             for name in REGISTRY
         },
+        "send-digests": {"task": "app.tasks.send_digests", "schedule": 300},
         "match-new": {"task": "app.tasks.match_new", "schedule": settings.ingest_interval_seconds},  
     },
 )
