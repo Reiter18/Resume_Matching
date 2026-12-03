@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app import events
 from app.models import Resume, SearchPreferences, Skill, Vacancy, VacancyMatch
+from app.notifications import queue_notifications
 from app.schemas.api import Preferences
 from app.scoring import score_vacancy
 
@@ -12,7 +13,6 @@ BATCH = 500
 
 
 def match_resume(session: Session, resume: Resume, only_new: bool = False) -> int:
-    # Сериализуем пересчёты одного резюме, чтобы обнаружить новые оценки только один раз.
     user_id = session.scalar(select(Resume.user_id).where(Resume.id == resume.id).with_for_update())
     if user_id is None:
         return 0
@@ -48,16 +48,17 @@ def match_resume(session: Session, resume: Resume, only_new: bool = False) -> in
             | {"created_at": func.now()},
         )
         session.execute(stmt)
+    alerts = queue_notifications(session, user_id, resume.id, fresh) if only_new and fresh else []
     session.commit()
     if not only_new:
         events.publish(user_id, {"type": "matches_refreshed"})
-    elif fresh:
-        score, vacancy_id, title = max(fresh, key=lambda item: item[0])
+    elif alerts:
+        score, vacancy_id, title = max(alerts, key=lambda item: item[0])
         events.publish(
             user_id,
             {
                 "type": "new_matches",
-                "count": len(fresh),
+                "count": len(alerts),
                 "best": {"id": vacancy_id, "title": title, "score": round(score * 100)},
             },
         )

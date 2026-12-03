@@ -3,6 +3,8 @@ import secrets
 from datetime import datetime, timezone
 from typing import Optional
 
+from app.scoring import WEIGHTS
+
 ALLOWED_FIELDS = {"matches", "score_breakdown", "skills", "salary_expectations"}
 DEFAULT_FIELDS = ["matches"]
 
@@ -28,7 +30,6 @@ def is_active(expires_at: Optional[datetime], revoked_at: Optional[datetime], no
 
 
 def build_public_payload(matches: list[dict], allowed_fields: list[str], min_score: Optional[float] = None) -> dict:
-    """Собирает ответ публичной страницы по белому списку. Каждый match: {title, company, url, score, breakdown, ...}."""
     allowed = set(allowed_fields) & ALLOWED_FIELDS
     items = []
     for m in matches:
@@ -36,7 +37,18 @@ def build_public_payload(matches: list[dict], allowed_fields: list[str], min_sco
             continue
         item = {"title": m["title"], "company": m["company"], "url": m["url"], "score": m["score"]}
         if "score_breakdown" in allowed:
-            item["breakdown"] = m.get("breakdown")
+            criteria = m.get("breakdown")
+            if not isinstance(criteria, dict):
+                criteria = {}
+            item["breakdown"] = {}
+            for key in WEIGHTS:
+                criterion = criteria.get(key)
+                if isinstance(criterion, dict):
+                    score = criterion.get("score")
+                    if type(score) in (float, int) and 0 <= score <= 1:
+                        item["breakdown"][key] = round(score * 100)
+                    elif score is None:
+                        item["breakdown"][key] = None
         items.append(item)
     out = {"matches": items} if "matches" in allowed else {}
     return out

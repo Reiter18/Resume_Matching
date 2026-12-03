@@ -189,7 +189,14 @@ class NotificationSettings(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
-    __table_args__ = (Index("ix_notifications_user_unread", "user_id", "read_at"),)
+    __table_args__ = (
+        Index("ix_notifications_user_unread", "user_id", "read_at"),
+        Index("ix_notifications_digest_due", "digest_due_at"),
+    )
+
+    in_app: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    digest_due_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    digested_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))

@@ -9,6 +9,7 @@ from app.dedup import dedup_all
 from app.ingestion import run_source
 from app.matching import match_all, match_resume
 from app.models import DeadLetter, Resume
+from app.notifications import deliver_digests
 
 log = logging.getLogger(__name__)
 
@@ -42,7 +43,7 @@ def ingest_source(self, name: str, max_pages: int = 1) -> int:
     with SessionLocal() as session:
         saved = run_source(session, name, max_pages)
     if saved:
-        dedup_vacancies.delay()  
+        dedup_vacancies.delay()
     return saved
 
 
@@ -57,7 +58,7 @@ def ingest_source(self, name: str, max_pages: int = 1) -> int:
 def dedup_vacancies(self) -> dict:
     with SessionLocal() as session:
         stats = dedup_all(session)
-    match_new.delay() 
+    match_new.delay()
     return {"checked": stats.checked, "duplicates": stats.duplicates}
 
 
@@ -86,6 +87,19 @@ def match_resume_task(self, resume_id: int) -> int:
     with SessionLocal() as session:
         resume = session.get(Resume, resume_id)
         return match_resume(session, resume) if resume else 0
+
+
+@celery_app.task(
+    bind=True,
+    base=DeadLetterTask,
+    name="app.tasks.send_digests",
+    autoretry_for=(OperationalError,),
+    retry_backoff=True,
+    max_retries=3,
+)
+def send_digests(self) -> int:
+    with SessionLocal() as session:
+        return deliver_digests(session)
 
 
 def enqueue_match(resume_id: int) -> None:
