@@ -3,6 +3,7 @@ import Layout from './components/Layout.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import FeedPage from './pages/FeedPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import NotificationsPage from './pages/NotificationsPage.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 import PreferencesPage from './pages/PreferencesPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
@@ -20,7 +21,7 @@ export default function App() {
           <Route path="vacancies/:id" element={<VacancyPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="preferences" element={<PreferencesPage />} />
-          <Route path="notifications" element={<Placeholder title="Уведомления" week={10} />} />
+          <Route path="notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
