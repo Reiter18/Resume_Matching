@@ -1,24 +1,27 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
+import FeedPage from './pages/FeedPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
-import Placeholder from './pages/Placeholder.jsx'
+import NotificationsPage from './pages/NotificationsPage.jsx'
+import PreferencesPage from './pages/PreferencesPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
+import PublicSharePage from './pages/PublicSharePage.jsx'
+import VacancyPage from './pages/VacancyPage.jsx'
 
 export default function App() {
   return (
     <Routes>
-      {/* публичные страницы без шапки приложения */}
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/s/:token" element={<Placeholder title="Публичная подборка" week={11} />} />
+      <Route path="/s/:token" element={<PublicSharePage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
-          <Route index element={<Placeholder title="Лента вакансий" week={5} />} />
-          <Route path="vacancies/:id" element={<Placeholder title="Вакансия и разбор оценки" week={8} />} />
+          <Route index element={<FeedPage />} />
+          <Route path="vacancies/:id" element={<VacancyPage />} />
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="preferences" element={<Placeholder title="Что вы ищете" week={6} />} />
-          <Route path="notifications" element={<Placeholder title="Уведомления" week={10} />} />
+          <Route path="preferences" element={<PreferencesPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
