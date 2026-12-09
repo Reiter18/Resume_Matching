@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import case, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,15 @@ from app.skills import SkillDictionary
 
 log = logging.getLogger(__name__)
 
-PARAMS = ("work_format", "schedule", "hours_per_week", "experience_years_min", "salary_min", "salary_max", "salary_currency")
+PARAMS = (
+    "work_format",
+    "schedule",
+    "hours_per_week",
+    "experience_years_min",
+    "salary_min",
+    "salary_max",
+    "salary_currency",
+)
 
 
 def circuit_open(source: Source, now: Optional[datetime] = None) -> bool:
@@ -57,15 +65,33 @@ def run_source(session: Session, name: str, max_pages: int = 1) -> int:
                 company_key=v.company_key,
                 **vacancy_params(v),
             )
-            changed = Vacancy.content_hash != stmt.excluded.content_hash
+            changed = or_(
+                Vacancy.content_hash != stmt.excluded.content_hash,
+                Vacancy.company_key != stmt.excluded.company_key,
+                Vacancy.location.is_distinct_from(stmt.excluded.location),
+                Vacancy.published_at != stmt.excluded.published_at,
+            )
             stmt = stmt.on_conflict_do_update(
                 constraint="uq_vacancy_source_external",
                 set_={
-                    "title": stmt.excluded.title,
-                    "description_text": stmt.excluded.description_text,
-                    "content_hash": stmt.excluded.content_hash,
-                    "company_key": stmt.excluded.company_key,
-                    **{c: getattr(stmt.excluded, c) for c in ("skills", *PARAMS)},
+                    **{
+                        field: getattr(stmt.excluded, field)
+                        for field in (
+                            "url",
+                            "title",
+                            "company",
+                            "location",
+                            "employment_types",
+                            "description_text",
+                            "tags",
+                            "skills",
+                            "published_at",
+                            "content_hash",
+                            "dedup_key",
+                            "company_key",
+                            *PARAMS,
+                        )
+                    },
                     "fetched_at": datetime.now(timezone.utc),
                     "dedup_checked_at": case((changed, None), else_=Vacancy.dedup_checked_at),
                     "canonical_id": case((changed, None), else_=Vacancy.canonical_id),
