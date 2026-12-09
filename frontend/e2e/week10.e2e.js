@@ -16,7 +16,7 @@ test('настройки уведомлений сохраняются посл�
   await expect(page.getByLabel('Алерты в приложении')).not.toBeChecked()
 })
 
-test('диалог выдаёт публичную ссылку и отзыв закрывает доступ', async ({ page, request }) => {
+test('диалог выдаёт публичную ссылку и отзыв закрывает доступ', async ({ page, browser }) => {
   await register(page)
   await page.getByRole('button', { name: 'Поделиться', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Поделиться подборкой' })
@@ -26,14 +26,23 @@ test('диалог выдаёт публичную ссылку и отзыв з
   await dialog.getByRole('button', { name: 'Создать ссылку' }).click()
 
   const urlInput = dialog.getByLabel('Ссылка для просмотра')
-  await expect(urlInput).toHaveValue(/\/api\/public\/shares\//)
+  await expect(urlInput).toHaveValue(/\/s\//)
   const url = await urlInput.inputValue()
-  const opened = await request.get(url)
-  expect(opened.status()).toBe(200)
-  expect(await opened.json()).toMatchObject({ matches: [], skills: [] })
-  await expect(dialog.getByText('Для ментора', { exact: true })).toBeVisible()
+  const guest = await browser.newContext()
+  try {
+    const publicPage = await guest.newPage()
+    await publicPage.goto(url)
+    await expect(publicPage.getByRole('heading', { name: 'Публичная подборка' })).toBeVisible()
+    await expect(publicPage.getByText('В подборке пока нет подходящих вакансий.')).toBeVisible()
+    await expect(publicPage.getByText('Навыки не указаны.')).toBeVisible()
+    await expect(publicPage.getByRole('navigation')).toHaveCount(0)
+    await expect(publicPage.getByText('Для ментора', { exact: true })).toHaveCount(0)
 
-  await dialog.getByRole('button', { name: 'Отозвать' }).click()
-  await expect(dialog.getByText('Активных ссылок пока нет.')).toBeVisible()
-  expect((await request.get(url)).status()).toBe(404)
+    await dialog.getByRole('button', { name: 'Отозвать' }).click()
+    await expect(dialog.getByText('Активных ссылок пока нет.')).toBeVisible()
+    await publicPage.reload()
+    await expect(publicPage.getByRole('alert')).toContainText('Подборка недоступна')
+  } finally {
+    await guest.close()
+  }
 })

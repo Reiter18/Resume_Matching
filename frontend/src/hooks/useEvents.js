@@ -30,7 +30,8 @@ export function useEvents(onEvent) {
     async function listen() {
       try {
         const res = await fetch('/api/events', { headers: { Authorization: `Bearer ${getToken()}` }, signal: controller.signal })
-        if (!res.ok || !res.body) return 
+        if (res.status === 401 || res.status === 403) return
+        if (!res.ok || !res.body) throw new Error('Поток событий недоступен')
         const reader = res.body.getReader()
         const decoder = new TextDecoder()
         let buffer = ''
