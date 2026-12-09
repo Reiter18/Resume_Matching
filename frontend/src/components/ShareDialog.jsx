@@ -28,7 +28,10 @@ export default function ShareDialog({ onClose }) {
   }, [])
 
   function knownLink(id) {
-    return created?.id === id ? created.url : sessionStorage.getItem(storageKey(id))
+    if (created?.id === id) return created.url
+    const saved = sessionStorage.getItem(storageKey(id))
+    if (!saved) return null
+    return saved.replace('/api/public/shares/', '/s/')
   }
   async function copy(url) {
     setCopyError('')
@@ -42,7 +45,7 @@ export default function ShareDialog({ onClose }) {
   const create = useMutation({
     mutationFn: (body) => api('/shares', { method: 'POST', body: JSON.stringify(body) }),
     onSuccess: (data) => {
-      const url = new URL(`/api/public/shares/${data.token}`, window.location.origin).href
+      const url = new URL(`/s/${data.token}`, window.location.origin).href
       setCreated({ id: data.id, url })
       setMessage('Ссылка создана')
       sessionStorage.setItem(storageKey(data.id), url)

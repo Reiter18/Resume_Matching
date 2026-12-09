@@ -4,16 +4,16 @@ import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import FeedPage from './pages/FeedPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotificationsPage from './pages/NotificationsPage.jsx'
-import Placeholder from './pages/Placeholder.jsx'
 import PreferencesPage from './pages/PreferencesPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
+import PublicSharePage from './pages/PublicSharePage.jsx'
 import VacancyPage from './pages/VacancyPage.jsx'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/s/:token" element={<Placeholder title="Публичная подборка" week={11} />} />
+      <Route path="/s/:token" element={<PublicSharePage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
